@@ -1,0 +1,183 @@
+\documentclass[11pt,a4paper]{article}
+
+% --- Packages ---
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc} % remove if compiling with lualatex/xelatex
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{hyperref}
+\usepackage{amsmath}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{array}
+
+\title{Business Understanding\\Steam Dataset 2025 -- Application-Level Marketplace Analytics}
+\author{%
+    Nikita Zagainov \\
+    \href{mailto:n.zagainov@innopolis.university}{n.zagainov@innopolis.university} \\
+    Data Mining
+}
+\date{\today}
+
+\setlist[itemize]{noitemsep, topsep=2pt}
+\setlist[enumerate]{noitemsep, topsep=2pt}
+
+\begin{document}
+\maketitle
+
+% ==========================================================
+\section{Determine Business Objectives (CRISP-DM 1.1)}
+
+\subsection*{Background}
+
+Steam is a digital marketplace for PC games and software. Stakeholders (developers, publishers, and platform
+analysts) need to understand which application characteristics are associated with stronger user response.
+In the available dataset, user response is observed mainly through \emph{review activity} and \emph{review sentiment}
+rather than direct sales or long-term retention.
+
+Therefore, this project focuses on \textbf{application-level marketplace analytics}, using application metadata,
+relational descriptors (genres, publishers, platforms), and review signals.
+
+\subsection*{Business Objectives}
+
+\begin{itemize}
+    \item \textbf{Primary objective:} Support marketplace analysis by identifying factors associated with
+    application-level \textbf{engagement} and \textbf{sentiment}.
+    \item Provide interpretable insights that can be used to \textbf{rank} or \textbf{segment} applications for
+    further business review (e.g., portfolio analysis, pricing/positioning studies).
+\end{itemize}
+
+\subsection*{Business Success Criteria}
+
+The project is considered successful if it delivers:
+
+\begin{itemize}
+    \item A coherent analytical narrative that explains variation in engagement and sentiment across applications.
+    \item Evidence-backed drivers (with uncertainty/robustness checks) that are understandable to non-technical readers.
+    \item Reproducible outputs (code + report) suitable for extension in later CRISP-DM phases.
+\end{itemize}
+
+% ==========================================================
+\section{Assess Situation (CRISP-DM 1.2)}
+
+\subsection{Inventory of Resources}
+
+\paragraph{People}
+\begin{itemize}
+    \item Data analyst: data cleaning, exploration, modeling, reporting.
+    \item Stakeholder proxy: course instructor / reviewer acting as business decision-maker.
+\end{itemize}
+
+\paragraph{Data}
+\begin{itemize}
+    \item Kaggle dataset \href{https://www.kaggle.com/datasets/crainbramp/steam-dataset-2025-multi-modal-gaming-analytics}{Steam Dataset 2025 -- Multi-modal Gaming Analytics}.
+    \item Relational CSV exports: \texttt{applications}, \texttt{reviews}, and normalized mapping tables (genres, publishers, developers, categories, platforms).
+    \item Optional: precomputed embeddings for applications and reviews (if used in later phases).
+\end{itemize}
+
+\paragraph{Compute / Tools}
+\begin{itemize}
+    \item Local laptop or university compute environment.
+    \item Python (pandas/numpy) for data processing; standard plotting and statistical tools for EDA.
+\end{itemize}
+
+\subsection{Requirements, Assumptions, and Constraints}
+
+\paragraph{Requirements}
+\begin{itemize}
+    \item Deliverable: PDF report for CRISP-DM Business Understanding.
+    \item Results must be explainable and tied to the dataset available in the course.
+    \item Follow dataset licensing/terms.
+\end{itemize}
+
+\paragraph{Assumptions}
+\begin{itemize}
+    \item Review activity and review labels provide usable proxies for engagement and sentiment.
+    \item Application metadata (price, release date/year, tags/genres, platform support) is sufficiently complete to support analysis.
+\end{itemize}
+
+\paragraph{Constraints}
+\begin{itemize}
+    \item No direct sales/revenue labels; ``success'' must be proxied (e.g., review volume, positivity rate).
+    \item No true user retention/churn labels in the provided tables.
+    \item Some enrichment fields are missing for many applications (partial API coverage), which may introduce bias.
+    \item Limited ability to validate with live experiments; evaluation is offline.
+\end{itemize}
+
+\subsection{Risks and Contingencies}
+\begin{itemize}
+    \item \textbf{Risk:} Proxy mismatch (reviews are an imperfect measure of commercial success).\\
+        \textbf{Mitigation:} Clearly define proxies and interpret results as ``engagement/sentiment'', not revenue.
+    \item \textbf{Risk:} Temporal leakage and distribution shift (older vs newer catalog).\\
+        \textbf{Mitigation:} Use time-aware splitting and include release-year controls in analysis.
+    \item \textbf{Risk:} Missingness and selection bias from partial enrichment coverage.\\
+        \textbf{Mitigation:} Prefer core fields; treat high-missing enrichment fields as optional; document bias explicitly.
+\end{itemize}
+
+\subsection{Terminology}
+
+\begin{tabular}{>{\bfseries}p{0.25\linewidth} p{0.71\linewidth}}
+    \toprule
+    Term & Meaning in this project \\
+    \midrule
+    Application & A Steam store item (game/software) identified by \texttt{appid}. \\
+    Engagement proxy & Application-level activity approximated by review volume (e.g., $\log(1+\text{reviews})$). \\
+    Sentiment proxy & Positive/negative response approximated by \texttt{voted\_up} labels or positivity rate. \\
+    Enrichment fields & Optional metadata retrieved from external sources/APIs with partial coverage. \\
+    \bottomrule
+\end{tabular}
+
+% ==========================================================
+\section{Determine Data Mining Goals (CRISP-DM 1.3)}
+
+\subsection*{Data Mining Goals}
+
+\begin{itemize}
+    \item \textbf{Goal A (Engagement Modeling):} Explain and predict application-level engagement using core metadata
+    (price, release timing, genres, platform support) and relational descriptors.
+    \item \textbf{Goal B (Sentiment Analysis):} Analyze and model review sentiment at review-level and/or aggregate it
+    to application-level positivity.
+    \item \textbf{Goal C (Segmentation):} Produce an interpretable segmentation of applications based on metadata and
+    (optionally) embeddings, to support portfolio-style analysis.
+\end{itemize}
+
+\subsection*{Data Mining Success Criteria (Technical)}
+
+\begin{itemize}
+    \item Targets and evaluation protocols are clearly defined (e.g., log/quantile targets; time-aware splits).
+    \item Baseline models outperform trivial baselines and show stable performance across validation splits.
+    \item Driver analysis is consistent in directionality and supported by error analysis / robustness checks.
+\end{itemize}
+
+% ==========================================================
+\section{Produce Project Plan (CRISP-DM 1.4)}
+
+\subsection*{Project Stages, Inputs/Outputs, and Dependencies}
+
+\begin{tabular}{p{0.18\linewidth} p{0.42\linewidth} p{0.20\linewidth} p{0.14\linewidth}}
+    \toprule
+    Stage & Key Activities & Outputs & Est. Time \\
+    \midrule
+    Data Understanding & Load data; describe tables; goal-driven EDA; quality checks & Data description + exploration + quality report & \emph{[7 days]} \\
+    Data Preparation & Cleaning; feature selection; joins/aggregations; splitting strategy & Modeling dataset + data preparation log & \emph{[14 days]} \\
+    Modeling & Train baselines; tune improved model(s); interpretability checks & Candidate models + diagnostics & \emph{[14 days]} \\
+    Evaluation & Compare vs criteria; error analysis; business interpretation & Final model choice + insights & \emph{[7 days]} \\
+    \bottomrule
+\end{tabular}
+
+\vspace{6pt}
+
+\subsection*{Initial Assessment of Tools and Techniques}
+
+\begin{itemize}
+    \item Tools: Python (pandas for processing; scikit-learn for baselines).
+    \item Techniques (depending on target):
+        \begin{itemize}
+            \item Regression/classification for engagement and sentiment proxies.
+            \item Regularized linear models + tree-based methods as baselines.
+            \item Segmentation via clustering with dimensionality reduction for inspection.
+        \end{itemize}
+\end{itemize}
+
+\end{document}

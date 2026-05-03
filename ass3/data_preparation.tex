@@ -1,0 +1,294 @@
+\documentclass[11pt,a4paper]{article}
+
+% --- Packages ---
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc} % remove if compiling with lualatex/xelatex
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{hyperref}
+\usepackage{amsmath}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage{listings}
+
+\lstset{
+    language=Python,
+    basicstyle=\ttfamily\small,
+    keywordstyle=\color{blue},
+    stringstyle=\color{red},
+    commentstyle=\color{gray},
+    backgroundcolor=\color{lightgray!20},
+    frame=single,
+    rulecolor=\color{black},
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    stepnumber=1,
+    numbersep=10pt,
+    showspaces=false,
+    showstringspaces=false,
+    breaklines=true,
+    breakatwhitespace=false,
+    tabsize=4,
+    captionpos=b
+}
+
+\title{Business and Data Understanding\\
+Steam Dataset 2025 -- Application-Level Marketplace Analytics}
+\author{%
+    Nikita Zagainov \\
+    \href{mailto:n.zagainov@innopolis.university}{n.zagainov@innopolis.university} \\
+    Data Mining
+}
+\date{February 2026}
+
+\setlist[itemize]{noitemsep, topsep=2pt}
+\setlist[enumerate]{noitemsep, topsep=2pt}
+
+\begin{document}
+\maketitle
+
+% ==========================================================
+\section{Business Understanding (CRISP-DM Phase 1)}
+
+% ----------------------------------------------------------
+\subsection{Determine Business Objectives (1.1)}
+
+\subsubsection*{Background}
+
+Steam is a digital marketplace for PC games and software.  
+The available dataset does not include revenue or retention labels; therefore,
+marketplace performance must be approximated using observable signals such as:
+
+\begin{itemize}
+    \item Review volume (engagement proxy)
+    \item Review sentiment (positivity proxy)
+\end{itemize}
+
+This project focuses on \textbf{application-level marketplace analytics}.
+
+\subsubsection*{Business Objectives}
+
+\begin{itemize}
+    \item Identify application characteristics associated with higher engagement.
+    \item Identify characteristics associated with positive user sentiment.
+    \item Produce interpretable findings usable for portfolio analysis.
+\end{itemize}
+
+\subsubsection*{Business Success Criteria}
+
+\begin{itemize}
+    \item Clear, evidence-based explanation of engagement variation.
+    \item Consistent and interpretable drivers of sentiment.
+    \item Reproducible analysis aligned with CRISP-DM methodology.
+\end{itemize}
+
+% ----------------------------------------------------------
+\subsection{Assess Situation (1.2)}
+
+\subsubsection*{Inventory of Resources}
+
+\paragraph{People}
+\begin{itemize}
+    \item Data analyst: responsible for cleaning, exploration, modeling, reporting.
+    \item Stakeholder proxy: course reviewer acting as business decision-maker.
+\end{itemize}
+
+\paragraph{Data}
+Steam Dataset 2025 (Kaggle, CC BY 4.0 license).  
+Relational CSV exports including applications, reviews, and mapping tables.
+
+\paragraph{Tools}
+Python (pandas, numpy, scikit-learn), notebook environment, matplotlib.
+
+\subsubsection*{Requirements, Assumptions, Constraints}
+
+\paragraph{Requirements}
+\begin{itemize}
+    \item Deliverable: PDF report covering Business + Data Understanding.
+    \item Explainable and reproducible results.
+\end{itemize}
+
+\paragraph{Assumptions}
+\begin{itemize}
+    \item Review volume approximates engagement.
+    \item Review positivity approximates sentiment.
+\end{itemize}
+
+\paragraph{Constraints}
+\begin{itemize}
+    \item No revenue or retention labels.
+    \item Partial metadata coverage.
+    \item Offline validation only.
+\end{itemize}
+
+\subsubsection*{Risks and Contingencies}
+
+\begin{itemize}
+    \item Proxy mismatch → Interpret strictly as engagement/sentiment.
+    \item Temporal leakage → Use time-aware splits.
+    \item Missing enrichment fields → Prefer core metadata.
+\end{itemize}
+
+\subsubsection*{Terminology}
+
+\begin{tabular}{>{\bfseries}p{0.25\linewidth} p{0.7\linewidth}}
+\toprule
+Term & Meaning \\
+\midrule
+Application & Steam store item identified by \texttt{appid} \\
+Engagement proxy & $\log(1+\text{reviews})$ \\
+Sentiment proxy & Share of positive reviews (\texttt{voted\_up}) \\
+Enrichment fields & Optional API-derived metadata \\
+\bottomrule
+\end{tabular}
+
+% ----------------------------------------------------------
+\subsection{Determine Data Mining Goals (1.3)}
+
+\subsubsection*{Data Mining Goals}
+
+\begin{itemize}
+    \item Engagement modeling (regression or quantile classification).
+    \item Sentiment modeling (classification).
+    \item Optional segmentation of applications.
+\end{itemize}
+
+\subsubsection*{Data Mining Success Criteria}
+
+\begin{itemize}
+    \item Stable performance across validation splits.
+    \item Clear feature effects.
+    \item Improvement over trivial baselines.
+\end{itemize}
+
+% ----------------------------------------------------------
+\subsection{Produce Project Plan (1.4)}
+
+\begin{tabular}{p{0.18\linewidth} p{0.42\linewidth} p{0.20\linewidth} p{0.14\linewidth}}
+\toprule
+Stage & Key Activities & Outputs & Est. Time \\
+\midrule
+Data Understanding & Load data, EDA, quality checks & Data reports & 7 days \\
+Data Preparation & Cleaning, joins, feature creation & Modeling dataset & 14 days \\
+Modeling & Train baselines + tuned models & Candidate models & 14 days \\
+Evaluation & Compare vs criteria & Final insights & 7 days \\
+\bottomrule
+\end{tabular}
+
+% ==========================================================
+\section{Data Understanding (CRISP-DM Phase 2)}
+
+% ----------------------------------------------------------
+\subsection{Collect Initial Data (2.1)}
+
+Steam Dataset 2025 (v1) was obtained from Kaggle.
+
+Dataset includes:
+
+\begin{itemize}
+    \item 239,664 applications
+    \item 1,048,148 reviews
+    \item 13 relational tables
+\end{itemize}
+
+\input{artifacts/tables/table_inventory.tex}
+
+% ----------------------------------------------------------
+\subsection{Describe Data (2.2)}
+
+Relational schema is centered on \texttt{applications} with foreign key links.
+
+\input{artifacts/tables/applications_schema_top25.tex}
+
+\input{artifacts/tables/reviews_schema_top25.tex}
+
+\input{artifacts/tables/key_uniqueness.tex}
+
+\input{artifacts/tables/fk_coverage.tex}
+
+Primary and foreign key checks confirm referential integrity.
+
+% ----------------------------------------------------------
+\subsection{Explore Data (2.3)}
+
+\subsubsection*{Release Year Distribution}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\linewidth]{artifacts/figures/release_year_hist.png}
+\caption{Applications released per year.}
+\end{figure}
+
+Strong platform expansion after 2005.
+
+\subsubsection*{Price Distribution}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\linewidth]{artifacts/figures/price_hist.png}
+\caption{Distribution of final prices.}
+\end{figure}
+
+Right-skewed distribution; concentration below \$10.
+
+\subsubsection*{Engagement Distribution}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\linewidth]{artifacts/figures/reviews_per_app_loghist.png}
+\caption{Reviews per application (log scale).}
+\end{figure}
+
+Heavy-tailed engagement concentration.
+
+\subsubsection*{Genre Imbalance}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\linewidth]{artifacts/figures/top_genres_bar.png}
+\caption{Top genres by count.}
+\end{figure}
+
+Genre representation is highly imbalanced.
+
+\subsubsection*{Exploration Summary}
+
+\begin{itemize}
+    \item Temporal imbalance (post-2005 dominance).
+    \item Price right-skewness.
+    \item Heavy-tailed engagement.
+    \item Genre imbalance.
+\end{itemize}
+
+% ----------------------------------------------------------
+\subsection{Verify Data Quality (2.4)}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\linewidth]{artifacts/figures/missingness_applications_top20.png}
+\caption{Top application fields by missingness.}
+\end{figure}
+
+Missingness concentrated in enrichment fields.
+
+\input{artifacts/tables/data_quality_summary.tex}
+
+\subsubsection*{Data Quality Conclusion}
+
+\begin{itemize}
+    \item Core identifiers complete.
+    \item Referential integrity validated.
+    \item Enrichment metadata partially missing.
+    \item Dataset suitable for modeling after standard preprocessing.
+\end{itemize}
+
+
+\input{data_preparation_appendix.tex}
+
+\end{document}

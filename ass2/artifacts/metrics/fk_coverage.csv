@@ -1,0 +1,7 @@
+Relation,Child.col,Parent.col,Child_rows,Coverage_%,Orphans
+reviews.appid -> applications.appid,appid,appid,1048148,100.0,0
+application_genres.appid -> applications.appid,appid,appid,587515,100.0,0
+application_publishers.appid -> applications.appid,appid,appid,223048,100.0,0
+application_developers.appid -> applications.appid,appid,appid,250817,100.0,0
+application_platforms.appid -> applications.appid,appid,appid,334671,100.0,0
+application_categories.appid -> applications.appid,appid,appid,1077156,100.0,0

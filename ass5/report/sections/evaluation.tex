@@ -1,0 +1,173 @@
+\clearpage
+\section{Evaluation (CRISP-DM Phase 5)}
+
+The evaluation phase connects the technical model assessment from the previous phase back to the
+business objectives defined at the start of the project. The goal is not only to select the model with
+the best numerical score, but also to decide whether the obtained results are useful for application-level
+Steam marketplace analytics. In this project, the evaluation focuses on two proxy outcomes:
+\texttt{engagement}, defined from review volume, and \texttt{positive\_ratio}, defined as the share of
+positive reviews. These outcomes do not directly measure revenue or retention, but they provide
+observable substitutes for marketplace attention and user satisfaction.
+
+\subsection{Evaluate Results}
+
+The main business objective of the project was to identify application characteristics associated with
+higher engagement and more positive user sentiment. Because the available dataset does not contain
+actual revenue, purchase conversion, or retention labels, the success criteria were formulated in terms
+of clear, reproducible, and interpretable findings rather than direct financial uplift. The evaluation
+therefore asks three questions:
+
+\begin{itemize}
+    \item Does the final model improve meaningfully over a simple transparent baseline?
+    \item Are the results strong enough to support portfolio-level analysis?
+    \item Are the findings plausible given the structure and limitations of the dataset?
+\end{itemize}
+
+The same held-out comparison is repeated here with four decimal places because
+this section interprets the metrics against the business success criteria.
+
+Table~\ref{tab:evaluation_metrics} summarizes the final held-out evaluation metrics. The table was
+computed from the saved pipelines and test splits produced during the modeling phase, which makes the
+reported results reproducible from the stored evaluation artifacts.
+
+\begin{table}[H]
+    \centering
+    \caption{Final held-out evaluation metrics for the evaluated model candidates.}
+    \label{tab:evaluation_metrics}
+    \begin{tabular}{lrrr}
+        \toprule
+        Model & $R^2$ & RMSE & MAE \\
+        \midrule
+        Engagement HGBR & 0.7544 & 0.4341 & 0.3253 \\
+        Engagement Linear Regression & 0.1412 & 0.8117 & 0.6553 \\
+        Sentiment HGBR & 0.2679 & 0.2137 & 0.1674 \\
+        Sentiment Linear Regression & 0.1373 & 0.2320 & 0.1852 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+For the engagement task, the histogram-based gradient boosting model clearly outperformed the linear
+baseline. The boosted model reached an \(R^2\) of 0.7544, compared with 0.1412 for linear regression,
+and reduced RMSE from 0.8117 to 0.4341. This is a substantial improvement and indicates that the final
+application-level table contains meaningful predictive signal for review-volume-based engagement.
+The result also confirms that engagement is not well described by a purely linear additive model.
+Instead, it is likely driven by non-linear combinations of review interaction variables, playtime
+summaries, price, release timing, and genre indicators.
+
+From a business perspective, this result is useful. The engagement model can help identify which types
+of applications are likely to receive stronger marketplace attention, compare observed engagement
+against expected engagement, and flag titles that overperform or underperform relative to their
+metadata and review-behavior profile. Therefore, the engagement HGBR model is approved as the main
+modeling result of the project.
+
+For the sentiment proxy, the improvement over the baseline was smaller. The boosted model reached an
+\(R^2\) of 0.2679, compared with 0.1373 for linear regression. RMSE decreased from 0.2320 to 0.2137,
+and MAE decreased from 0.1852 to 0.1674. This shows that the model extracts some useful signal, but
+the predictive strength is limited. The weaker result is consistent with the behavior observed in the
+modeling phase: \texttt{positive\_ratio} is bounded between 0 and 1, and it is especially noisy for
+applications with few reviews. In such cases, a small number of positive or negative reviews can change
+the ratio substantially, even if the underlying user sentiment is not estimated reliably.
+
+The sentiment result is therefore only partially successful. It is acceptable for broad exploratory
+analysis, such as identifying general associations between application attributes and positivity, but
+it should not be used as a precise application-level sentiment prediction tool. The approved use of the
+sentiment model is descriptive and diagnostic, not operational.
+
+The combined result can be summarized as follows:
+
+\begin{itemize}
+    \item \textbf{Engagement modeling:} successful. The model provides strong held-out performance and
+        supports the business goal of explaining marketplace attention.
+    \item \textbf{Sentiment modeling:} partially successful. The model improves over the baseline, but
+        remaining noise limits its use for precise prediction.
+    \item \textbf{Interpretability:} acceptable. Linear coefficients provide a transparent baseline view,
+        while permutation importance from the boosted model identifies the strongest predictive drivers.
+    \item \textbf{Business alignment:} acceptable within the proxy-based scope. The models address
+        engagement and sentiment, but they do not directly prove effects on revenue or retention.
+\end{itemize}
+
+\subsection{Review Process}
+
+The process followed the intended CRISP-DM sequence: business objectives were converted into measurable
+proxy targets, the relational dataset was inspected, a modeling table was constructed at the
+application level, and candidate models were compared on held-out data. The main process decisions were
+consistent with the available data and the project constraints.
+
+The strongest process decision was the move to an application-level analytical grain. The original raw
+dataset contains reviews and application metadata in separate relational tables. Aggregating reviews to
+one row per \texttt{appid} made the final data consistent with the business question, because the
+project evaluates Steam applications rather than individual users or individual review texts. This also
+made it possible to combine metadata, genre information, review volume, sentiment, playtime, and
+interaction summaries in a single table.
+
+The second important process decision was the leakage-aware feature policy. Direct identifiers and
+direct target definitions were excluded from the relevant prediction tasks. In particular,
+\texttt{review\_count} was not used when predicting \texttt{engagement}, because engagement was defined
+as \(\log(1 + \texttt{review\_count})\). The alternate target was also excluded in each task. This
+kept the evaluation meaningful and avoided artificially inflated metrics.
+
+The third important decision was to compare a transparent baseline with a stronger non-linear model.
+The linear baseline made it possible to test whether the prepared predictors contained a simple additive
+signal. The histogram-based gradient boosting model then tested whether additional non-linear structure
+was present. The large gap between these two models on engagement showed that this comparison was
+useful rather than redundant.
+
+Several limitations remain:
+
+\begin{itemize}
+    \item \textbf{Proxy limitation.} Review volume and positive-review share are only approximations of
+        engagement and sentiment. They do not directly measure revenue, retention, conversion, or long-term
+        player value.
+    \item \textbf{Cross-sectional limitation.} The prepared table is a snapshot at application level.
+        Although release timing is included, the final evaluation does not test whether the model generalizes
+        to future releases under a strict time-based validation design.
+    \item \textbf{Low-review noise.} The sentiment target is unstable for applications with few reviews.
+        This affects both model training and evaluation, because the observed ratio can be noisy even when
+        the features are meaningful.
+    \item \textbf{Feature limitation.} The final table uses compact metadata, genre indicators, and
+        aggregated review behavior. It does not use review text, store descriptions, images, tags, or
+        external marketing/event information, all of which could explain additional sentiment and engagement
+        variation.
+    \item \textbf{Causal limitation.} The models are predictive and descriptive. They identify
+        associations, but they do not prove that changing a feature such as price, discount, or language
+        support would cause a specific change in engagement or sentiment.
+\end{itemize}
+
+No major omitted CRISP-DM task invalidates the current results, but several earlier assumptions had to
+be narrowed. The initial business framing mentioned retention and revenue as desirable marketplace
+outcomes, but the dataset does not contain direct labels for them. The project therefore correctly
+shifted from direct business KPI prediction to proxy-based application analytics. This scope adjustment
+should be kept explicit in the final report so that the results are not overstated.
+
+\subsection{Determine Next Steps}
+
+The project has enough evidence to proceed to the deployment phase in the form of a final analytical
+report. The recommended decision is not to deploy the models as an automated production system, but to
+present them as reproducible marketplace analytics outputs.
+
+The possible next actions are:
+
+\begin{enumerate}
+    \item \textbf{Proceed to report-based deployment.} Use the engagement HGBR model, the sentiment HGBR
+        model, and the associated interpretation artifacts in the final report. This is the recommended
+        option because it matches the course scope and the available evidence.
+    \item \textbf{Repeat modeling with richer features.} Add review text embeddings, store description
+        features, tags, screenshots, or external event data. This may improve sentiment prediction, but it
+        requires a larger preparation and modeling pipeline.
+    \item \textbf{Introduce stricter temporal validation.} Evaluate whether models trained on older
+        releases generalize to newer applications. This would better approximate real deployment, but it
+        requires careful handling of application age and accumulated-review bias.
+    \item \textbf{Redefine the sentiment task.} Instead of predicting raw \texttt{positive\_ratio}, use a
+        review-count-aware target, Bayesian smoothing, confidence intervals, or a filtered subset of
+        applications with sufficient review volume. This would reduce low-review noise.
+    \item \textbf{Connect to real business KPIs.} If revenue, wishlists, conversion, retention, or player
+        activity data become available, rebuild the targets around those direct outcomes rather than using
+        review-based proxies.
+\end{enumerate}
+
+The selected next step is \textbf{report-based deployment}. The engagement model is approved for use as
+the primary predictive result. The sentiment model is approved only as a secondary exploratory result.
+The final deployment should communicate both the useful findings and the limits of the analysis:
+engagement can be modeled with reasonably strong accuracy from the prepared tabular features, while
+sentiment remains harder to predict without richer semantic information and better treatment of
+low-review applications.

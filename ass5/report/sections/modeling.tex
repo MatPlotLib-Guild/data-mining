@@ -1,0 +1,165 @@
+\section{Modeling (CRISP-DM Phase 4)}
+
+This phase used the prepared application-level table to build and assess predictive models for the two
+main analytical targets: \texttt{engagement} and \texttt{positive\_ratio}. The objective was not only
+to obtain accurate predictions, but also to compare simple interpretable baselines with a stronger
+non-linear alternative and to determine how much signal is present in the final dataset.
+
+\subsection{Select Modeling Technique}
+
+Two regression tasks were defined. The first modeled \texttt{engagement}, where engagement is the
+log-transformed review count constructed during data preparation. The second modeled
+\texttt{positive\_ratio}, the share of positive reviews used as a sentiment proxy. Regression was chosen
+for both tasks because both targets are numeric and because preserving their continuous scale makes the
+results easier to interpret than imposing arbitrary class boundaries.
+
+For each task, two modeling techniques were selected:
+
+\begin{itemize}
+    \item \textbf{Linear Regression} as a transparent baseline. This model is useful for checking
+    whether the prepared predictors contain a stable approximately linear signal and for inspecting
+    signed coefficients after standardization.
+    \item \textbf{Histogram-based Gradient Boosting Regressor} as a stronger non-linear model. This
+    technique was selected because it can capture interactions and non-linear effects while remaining
+    efficient on tabular numeric data with moderate dimensionality.
+\end{itemize}
+
+The modeling assumptions differ across the two techniques. Linear regression assumes that the response
+can be approximated by an additive linear combination of predictors after preprocessing and that
+predictor scales should be normalized for stable coefficient interpretation. Gradient boosting makes
+fewer structural assumptions about linearity, but still requires a well-defined tabular input and can
+be affected by noisy targets or weak explanatory signal.
+
+A leakage-aware feature policy was used. For the engagement task, \texttt{review\_count} was excluded
+from the predictors because \texttt{engagement} was defined directly as \(\log(1+\texttt{review\_count})\).
+Using \texttt{review\_count} would therefore create direct target leakage. In both tasks,
+\texttt{appid} was excluded as a pure identifier. The alternate target was also excluded in each case
+so that the two prediction problems remained cleanly separated.
+
+\subsection{Generate Test Design}
+
+Model assessment combined a held-out test split with cross-validation on the training portion of the
+data. The full prepared dataset was divided into \(80\%\) training data and \(20\%\) test data using a
+fixed random seed for reproducibility. Within the training portion, 5-fold cross-validation was used to
+estimate the stability of each modeling technique before final evaluation on the held-out test set.
+
+The primary evaluation metrics were \(R^2\), root mean squared error (RMSE), and mean absolute error
+(MAE). \(R^2\) measures explained variance, RMSE emphasizes larger prediction errors, and MAE provides a
+more directly interpretable average absolute deviation. This combination gives a balanced view of both
+fit quality and prediction error magnitude.
+
+A random split rather than a strict time-based split was used in the final implementation. Although
+temporal validation was considered during project planning, the prepared table is a cross-sectional
+application snapshot with limited uniformly reliable temporal granularity beyond coarse release timing.
+For this assignment, reproducible held-out evaluation on the final application-level table was judged
+more appropriate than imposing an artificial temporal partition.
+
+\subsection{Build Model}
+
+All models were trained on the final numeric table produced during data preparation. Because some
+optional feature columns still contained null values by design, preprocessing was built directly into
+the modeling pipelines.
+
+For \textbf{Linear Regression}, the pipeline consisted of:
+\begin{itemize}
+    \item mean imputation for missing values,
+    \item standard scaling to zero mean and unit variance,
+    \item ordinary least squares regression.
+\end{itemize}
+
+For \textbf{Histogram-based Gradient Boosting Regressor}, the pipeline consisted of:
+\begin{itemize}
+    \item mean imputation for missing values,
+    \item gradient boosting on the imputed numeric table without standard scaling.
+\end{itemize}
+
+The boosting model used the following settings:
+\begin{itemize}
+    \item \texttt{max\_iter = 300},
+    \item \texttt{learning\_rate = 0.05},
+    \item \texttt{max\_depth = 6},
+    \item \texttt{min\_samples\_leaf = 20},
+    \item \texttt{l2\_regularization = 0.0},
+    \item fixed random seed.
+\end{itemize}
+
+For interpretability, two auxiliary analyses were also generated after fitting the models. First,
+standardized linear coefficients were extracted from the baseline regression. Second, permutation
+importance was computed for the gradient boosting model on the test set to identify the predictors that
+contributed most strongly to predictive performance.
+
+\subsection{Assess Model}
+
+Table~\ref{tab:model_results} summarizes the final held-out results.
+
+\begin{table}[H]
+\centering
+\caption{Held-out test results for the selected models.}
+\label{tab:model_results}
+\begin{tabular}{llccc}
+\toprule
+Task & Model & \(R^2\) & RMSE & MAE \\
+\midrule
+Engagement & Linear Regression & 0.141 & 0.812 & 0.655 \\
+Engagement & HistGradientBoostingRegressor & 0.754 & 0.434 & 0.325 \\
+Positive ratio & Linear Regression & 0.137 & 0.232 & 0.185 \\
+Positive ratio & HistGradientBoostingRegressor & 0.268 & 0.214 & 0.167 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The engagement task showed a clear difference between the two modeling techniques. Linear regression
+captured only a limited fraction of the signal, whereas gradient boosting achieved strong predictive
+performance. This suggests that engagement depends on non-linear relationships and feature interactions
+that are not well described by a purely additive linear model. Figure~\ref{fig:engagement_pred}
+illustrates the close agreement between predicted and observed engagement values for the gradient
+boosting model.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.62\linewidth]{figures/modelling/engagement_true_vs_pred_hgbr.png}
+    \caption{Predicted versus true engagement for the histogram-based gradient boosting model.}
+    \label{fig:engagement_pred}
+\end{figure}
+
+The permutation importance analysis indicated that the most influential predictors for engagement were
+interaction and review-behavior summaries such as \texttt{avg\_votes\_funny},
+\texttt{avg\_comment\_count}, \texttt{avg\_votes\_up}, and
+\texttt{share\_received\_for\_free}. This is consistent with the interpretation that marketplace
+engagement is closely linked to the intensity of user response and social interaction around a title.
+
+The positive-ratio task was substantially harder. Gradient boosting still improved over linear
+regression, but the resulting \(R^2\) remained only moderate. This outcome is methodologically
+reasonable: \texttt{positive\_ratio} is a bounded aggregate proportion, and its observed value is much
+noisier for applications with a small number of reviews. Figure~\ref{fig:positive_ratio_noise} shows
+that the sentiment proxy exhibits high variance at low review counts, while
+Figure~\ref{fig:positive_ratio_pred} shows the weaker alignment between predictions and observations
+compared with the engagement task.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.62\linewidth]{figures/modelling/positive_ratio_vs_log_review_count.png}
+    \caption{Observed positive ratio as a function of review count. Low-review applications exhibit
+    noticeably higher variance.}
+    \label{fig:positive_ratio_noise}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.62\linewidth]{figures/modelling/positive_ratio_true_vs_pred_hgbr.png}
+    \caption{Predicted versus true positive ratio for the histogram-based gradient boosting model.}
+    \label{fig:positive_ratio_pred}
+\end{figure}
+
+Residual inspection confirmed that absolute prediction error for sentiment is larger among low-review
+applications. This supports the interpretation that a substantial portion of the remaining error is
+driven by target noise rather than by a simple failure of model capacity. In addition, the available
+feature space contains compact metadata, aggregated review-behavior statistics, and genre indicators,
+but no text-derived semantic features from the reviews themselves. The absence of direct NLP signal
+likely limits how precisely sentiment can be predicted from the present table.
+
+Overall, the modeling phase met the technical objectives of the project. The final dataset supports
+strong non-linear modeling of engagement and moderate prediction of the sentiment proxy. The comparison
+between baseline and boosted models also provides an interpretable ranking of techniques: gradient
+boosting is the preferred model family for the current tabular representation, while linear regression
+remains useful as a transparent baseline for coefficient inspection.

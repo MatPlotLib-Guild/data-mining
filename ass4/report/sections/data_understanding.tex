@@ -1,0 +1,105 @@
+\section{Data Understanding (CRISP-DM Phase 2)}
+
+% ----------------------------------------------------------
+\subsection{Collect Initial Data (2.1)}
+
+Steam Dataset 2025 (v1) was obtained from Kaggle.
+
+Dataset includes:
+
+\begin{itemize}
+    \item 239,664 applications
+    \item 1,048,148 reviews
+    \item 13 relational tables
+\end{itemize}
+
+\input{tables/table_inventory.tex}
+
+% ----------------------------------------------------------
+\subsection{Describe Data (2.2)}
+
+Relational schema is centered on \texttt{applications} with foreign key links.
+
+\input{tables/applications_schema_top25.tex}
+
+\input{tables/reviews_schema_top25.tex}
+
+\input{tables/key_uniqueness.tex}
+
+\input{tables/fk_coverage.tex}
+
+Primary and foreign key checks confirm referential integrity.
+
+% ----------------------------------------------------------
+\subsection{Explore Data (2.3)}
+
+\subsubsection*{Release Year Distribution}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\linewidth]{figures/data_understanding/release_year_hist.png}
+\caption{Applications released per year.}
+\end{figure}
+
+Strong platform expansion after 2005.
+
+\subsubsection*{Price Distribution}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\linewidth]{figures/data_understanding/price_hist.png}
+\caption{Distribution of final prices.}
+\end{figure}
+
+Right-skewed distribution; concentration below \$10.
+
+\subsubsection*{Engagement Distribution}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\linewidth]{figures/data_understanding/reviews_per_app_loghist.png}
+\caption{Reviews per application (log scale).}
+\end{figure}
+
+Heavy-tailed engagement concentration.
+
+\subsubsection*{Genre Imbalance}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\linewidth]{figures/data_understanding/top_genres_bar.png}
+\caption{Top genres by count.}
+\end{figure}
+
+Genre representation is highly imbalanced.
+
+\subsubsection*{Exploration Summary}
+
+\begin{itemize}
+    \item Temporal imbalance (post-2005 dominance).
+    \item Price right-skewness.
+    \item Heavy-tailed engagement.
+    \item Genre imbalance.
+\end{itemize}
+
+% ----------------------------------------------------------
+\subsection{Verify Data Quality (2.4)}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\linewidth]{figures/data_understanding/missingness_applications_top20.png}
+\caption{Top application fields by missingness.}
+\end{figure}
+
+Missingness concentrated in enrichment fields.
+
+\input{tables/data_quality_summary.tex}
+
+\subsubsection*{Data Quality Conclusion}
+
+\begin{itemize}
+    \item Core identifiers complete.
+    \item Referential integrity validated.
+    \item Enrichment metadata partially missing.
+    \item Dataset suitable for modeling after standard preprocessing.
+\end{itemize}

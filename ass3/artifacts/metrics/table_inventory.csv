@@ -1,0 +1,13 @@
+Table,Rows,Cols,Key candidates
+application_categories,1077156,2,appid
+application_developers,250817,2,appid
+application_genres,587515,2,appid
+application_platforms,334671,2,appid
+application_publishers,223048,2,appid
+applications,239664,30,appid
+categories,462,2,
+developers,101226,2,
+genres,154,2,
+platforms,3,2,
+publishers,85699,2,
+reviews,1048148,23,appid

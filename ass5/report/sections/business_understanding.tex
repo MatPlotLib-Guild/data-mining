@@ -1,0 +1,129 @@
+\section{Business Understanding (CRISP-DM Phase 1)}
+
+% ----------------------------------------------------------
+\subsection{Determine Business Objectives (1.1)}
+
+\subsubsection*{Background}
+
+Steam is a digital marketplace for PC games and software.  
+The available dataset does not include revenue or retention labels; therefore,
+marketplace performance must be approximated using observable signals such as:
+
+\begin{itemize}
+    \item Review volume (engagement proxy)
+    \item Review sentiment (positivity proxy)
+\end{itemize}
+
+This project focuses on \textbf{application-level marketplace analytics}.
+
+\subsubsection*{Business Objectives}
+
+\begin{itemize}
+    \item Identify application characteristics associated with higher engagement.
+    \item Identify characteristics associated with positive user sentiment.
+    \item Produce interpretable findings usable for portfolio analysis.
+\end{itemize}
+
+\subsubsection*{Business Success Criteria}
+
+\begin{itemize}
+    \item Clear, evidence-based explanation of engagement variation.
+    \item Consistent and interpretable drivers of sentiment.
+    \item Reproducible analysis aligned with CRISP-DM methodology.
+\end{itemize}
+
+% ----------------------------------------------------------
+\subsection{Assess Situation (1.2)}
+
+\subsubsection*{Inventory of Resources}
+
+\paragraph{People}
+\begin{itemize}
+    \item Data analyst: responsible for cleaning, exploration, modeling, reporting.
+    \item Stakeholder proxy: course reviewer acting as business decision-maker.
+\end{itemize}
+
+\paragraph{Data}
+Steam Dataset 2025 (Kaggle, CC BY 4.0 license).  
+Relational CSV exports including applications, reviews, and mapping tables.
+
+\paragraph{Tools}
+Python, Polars for data processing, scikit-learn for modeling,
+notebook environment, matplotlib.
+
+\subsubsection*{Requirements, Assumptions, Constraints}
+
+\paragraph{Requirements}
+\begin{itemize}
+    \item Explainable and reproducible results.
+\end{itemize}
+
+\paragraph{Assumptions}
+\begin{itemize}
+    \item Review volume approximates engagement.
+    \item Review positivity approximates sentiment.
+\end{itemize}
+
+\paragraph{Constraints}
+\begin{itemize}
+    \item No revenue or retention labels.
+    \item Partial metadata coverage.
+    \item Offline validation only.
+\end{itemize}
+
+\subsubsection*{Risks and Contingencies}
+
+\begin{itemize}
+    \item Proxy mismatch → Interpret strictly as engagement/sentiment.
+    \item Temporal leakage $\rightarrow$ Audit time-dependent variables and document the
+    choice of validation strategy.
+    \item Missing enrichment fields $\rightarrow$ Prefer core metadata.
+\end{itemize}
+
+\subsubsection*{Terminology}
+
+\begin{tabular}{>{\bfseries}p{0.25\linewidth} p{0.7\linewidth}}
+\toprule
+Term & Meaning \\
+\midrule
+Application & Steam store item identified by \texttt{appid} \\
+Engagement proxy & $\log(1+\text{reviews})$ \\
+Sentiment proxy & Share of positive reviews (\texttt{voted\_up}) \\
+Enrichment fields & Optional API-derived metadata \\
+\bottomrule
+\end{tabular}
+
+% ----------------------------------------------------------
+\subsection{Determine Data Mining Goals (1.3)}
+
+\subsubsection*{Data Mining Goals}
+
+\begin{itemize}
+    \item Engagement modeling as regression on log-transformed review count.
+    \item Sentiment modeling as regression on \texttt{positive\_ratio}.
+    \item Optional segmentation of applications.
+\end{itemize}
+
+\subsubsection*{Data Mining Success Criteria}
+
+\begin{itemize}
+    \item Stable performance across validation splits.
+    \item Clear feature effects.
+    \item Improvement over trivial baselines.
+\end{itemize}
+
+% ----------------------------------------------------------
+\subsection{Produce Project Plan (1.4)}
+
+\begin{tabular}{p{0.18\linewidth} p{0.42\linewidth} p{0.20\linewidth} p{0.14\linewidth}}
+\toprule
+Stage & Key Activities & Outputs & Est. Time \\
+\midrule
+Data Understanding & Load data, EDA, quality checks & Data reports & 7 days \\
+Data Preparation & Cleaning, joins, feature creation & Modeling dataset & 14 days \\
+Modeling & Train baselines + tuned models & Candidate models & 14 days \\
+Evaluation & Compare vs criteria & Final insights & 7 days \\
+\bottomrule
+\end{tabular}
+
+% ==========================================================

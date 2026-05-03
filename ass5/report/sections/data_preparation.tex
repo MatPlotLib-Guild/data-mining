@@ -1,0 +1,235 @@
+\clearpage
+\section{Data Preparation (CRISP-DM Phase 3)}
+
+The purpose of this phase was to transform the raw relational Steam dataset into a single
+modeling table aligned with the project goals. In CRISP-DM terms, the output of data preparation
+is not a log of every transformation, but a coherent description of how the final dataset was
+selected, cleaned, constructed, integrated, and formatted for later modeling. In this project, the
+chosen analytical grain was \texttt{appid}, i.e.\ one row per application. This choice follows directly
+from the problem formulation: the intended targets are application-level marketplace outcomes
+rather than user-level behavior. In particular, engagement is represented by review volume and
+sentiment by the share of positive reviews. Therefore, all preparation steps were organized around
+the construction of a consistent application-level table.
+
+\subsection{Select Data}
+
+The final dataset was built from three source components: the \texttt{applications} table, the
+\texttt{reviews} table, and the genre mapping tables \texttt{application\_genres} and \texttt{genres}.
+These sources were selected because they jointly cover the three kinds of information needed for
+the task: core product metadata, user response signals, and marketplace positioning.
+
+The \texttt{applications} table was used as the base because it already contains one record per
+Steam application and provides the most stable descriptive attributes. From this table, the selected
+fields were \texttt{appid}, \texttt{name}, \texttt{type}, \texttt{required\_age}, \texttt{release\_date},
+\texttt{mat\_final\_price}, \texttt{mat\_initial\_price}, \texttt{mat\_discount\_percent}, and
+\texttt{supported\_languages}. These variables were chosen because they describe properties that are
+plausibly related to discoverability, accessibility, pricing strategy, and lifecycle position. For
+example, release timing may affect visibility and accumulated reviews, price may affect adoption,
+and language support may proxy international reach.
+
+The \texttt{reviews} table was included because it contains the signals required to construct both
+targets and several behavior-based explanatory variables. At the raw level it is stored as one row
+per review, which does not match the project grain, but it is still essential because engagement and
+sentiment cannot be defined from the application metadata alone. It also makes it possible to derive
+behavioral summaries that are unavailable in the product catalog itself, such as typical playtime,
+helpfulness, and early-access review share.
+
+Genre information was added through \texttt{application\_genres} and \texttt{genres}. The rationale
+for including genre is not merely descriptive. Genre acts as a compact proxy for product category,
+audience expectations, and market segment, all of which may systematically influence review volume,
+player commitment, and positivity. Without this information, the model would mix structurally
+different segments of the marketplace while having no explicit feature to represent that difference.
+
+Several available fields were intentionally excluded. Highly incomplete enrichment variables such as
+\texttt{metacritic\_score}, \texttt{recommendations\_total}, achievement-related counts, and detailed
+hardware requirements were not used because the earlier data understanding phase showed that they are
+sparse, unevenly populated, and better interpreted as optional metadata than as stable descriptors of
+the full catalog. Some text-heavy fields were also not retained in the final modeling table because
+they would require a separate natural language processing pipeline, which was outside the scope of
+this report. Finally, after feature construction, some raw fields such as \texttt{name},
+\texttt{supported\_languages}, and \texttt{mat\_initial\_price} were removed from the final table
+because they were either identifiers/textual descriptions or became redundant once more compact
+derived variables were created.
+
+\subsection{Clean Data}
+
+Data cleaning in this project was concentrated in one stage and should be understood as the set of
+actions taken to raise data quality to the level needed for modeling. The main cleaning decisions
+concerned row validity, field consistency, missing-value handling, and removal of clearly implausible
+values.
+
+First, the dataset was restricted to records that correspond to actual games and have usable target
+information. Applications without review-derived target information cannot support the intended
+engagement and sentiment analysis, so rows with missing \texttt{review\_count} or missing
+\texttt{positive\_ratio} were excluded. This was a necessary filter because these two variables define
+the supervised learning targets. The table was also restricted to \texttt{type = game} in order to
+keep the dataset semantically homogeneous. Software, DLC, videos, soundtracks, and other non-game
+products follow different pricing and review dynamics and would blur the interpretation of later
+models.
+
+Second, rows with missing values in a small set of structurally central explanatory fields were also
+removed. In particular, records without a usable \texttt{release\_year} or usable \texttt{price\_log}
+were excluded. This was not done as a general anti-missingness rule, but because temporal position
+and price are core marketplace descriptors. If these are absent, the application becomes difficult to
+place meaningfully in the common analytical frame.
+
+At the same time, missing values in some \emph{feature} columns were intentionally retained. The final
+table may still contain nulls in optional explanatory variables such as \texttt{required\_age}, and in
+some review-derived aggregates including playtime- and interaction-based summaries such as
+\texttt{avg\_playtime\_at\_review}, \\ \texttt{avg\_playtime\_last\_two\_weeks},
+\texttt{avg\_weighted\_vote\_score}, \texttt{avg\_votes\_up}, \\ \texttt{avg\_votes\_funny},
+\texttt{avg\_comment\_count}, \texttt{share\_early\_access\_reviews}, and \\
+\texttt{share\_received\_for\_free}. These variables were kept because their missingness often reflects
+optional, unavailable, or not-applicable information rather than a fundamentally invalid row. Dropping
+all such cases would reduce the dataset substantially and would bias the sample toward only the most
+heavily annotated applications. For this reason, only target-critical and structurally essential
+missing values were filtered at preparation time, while optional feature nulls were left for modeling-
+stage imputation.
+
+Third, a minimum review threshold was applied. Applications with fewer than three reviews were removed
+because the sentiment target becomes unstable when computed from only one or two observations, and the
+engagement signal is not yet meaningful at that scale. The threshold was kept deliberately low so that
+the marketplace long tail remains represented while the most unreliable edge cases are excluded.
+
+Fourth, the \texttt{required\_age} field was cleaned. Although conceptually numeric, this field
+contained mixed content, including textual forms such as ``17+'' and even interface artifacts from the
+source extraction. These values were standardized into a numeric representation where possible. This is
+a typical cleaning operation in scraped or API-derived data: the semantic meaning of the variable is
+simple, but its stored representation is inconsistent.
+
+Fifth, targeted anomaly removal was applied after careful visual inspection of the empirical
+distribution of each numeric column. The goal was not to suppress the natural long tail of Steam
+marketplace data, but to remove values that are best interpreted as corruption, extraction artifacts,
+or physically impossible measurements. Based on this distribution analysis, records were filtered out
+when they contained values such as final prices above \texttt{10\,000}, average or median lifetime
+playtime above \texttt{10\,000} hours, average playtime in the last two weeks above the physical limit
+of \texttt{336} hours, average helpful votes above \texttt{25}, average funny votes above \texttt{10},
+or average comment count above \texttt{10}. The important point is methodological: the thresholds were
+introduced only for absurd extremes, such as prices in the millions or two-week playtime beyond what
+is physically possible, while heavy but plausible tails were preserved.
+
+Overall, the cleaning stage had three purposes: to align the sample with the project definition, to
+remove structurally unusable records, and to filter obvious corruption without flattening the natural
+long-tail structure of the marketplace.
+
+\subsection{Construct Data}
+
+After cleaning, new features and targets were constructed in order to make the dataset suitable for
+application-level modeling. This was the most substantial transformation step in the pipeline.
+
+The central construction step was the aggregation of the \texttt{reviews} table from review level to
+application level. For each \texttt{appid}, review-derived summaries were computed. These included the
+number of reviews, the share of positive reviews, average and median lifetime playtime, average
+playtime at the moment of review, average recent playtime, and several social-interaction indicators
+such as average helpful votes, funny votes, comment count, share of early-access reviews, and share of
+reviews written by users who received the game for free.
+
+Two targets were defined from these aggregates. The first target, \texttt{positive\_ratio}, is the
+mean of the Boolean variable \texttt{voted\_up} and serves as a sentiment proxy. The second target,
+\texttt{engagement}, was defined as \(\log(1 + \texttt{review\_count})\). The logarithm was used
+because raw review counts are extremely skewed: without compression, a very small number of blockbuster
+titles dominates the scale. The transformation preserves ordering while making the target more suitable
+for later regression-based models.
+
+Additional application-level features were also constructed from the metadata. The raw release date was
+parsed into a valid date representation, from which \texttt{release\_year} and \texttt{game\_age} were
+derived. These features capture temporal context in a more usable form than the original date string.
+A log-transformed price variable, \texttt{price\_log}, was created from final price in order to reduce
+scale dominance while preserving economically meaningful ordering between free, low-cost, and premium
+titles. The raw list of supported languages was converted into a count variable,
+\texttt{supported\_languages\_count}, which serves as a compact proxy for market accessibility.
+
+Genre features were also constructed. Because each application may belong to multiple genres, the raw
+genre relationship was transformed into binary indicators. To keep the feature space interpretable and
+compact, only the most frequent genres were retained in the final table. This reduction was deliberate:
+it preserves the main marketplace structure while avoiding a very wide and noisy set of sparse
+indicators.
+
+For clarity, Table~\ref{tab:prep_schema} summarizes the final modeling schema after construction and
+selection of the retained genre indicators.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Final modeling schema after data construction}
+\label{tab:prep_schema}
+\begin{tabular}{p{6cm} p{1.5cm} p{6cm}}
+\hline
+\textbf{Column} & \textbf{Type} & \textbf{Short description} \\
+\hline
+\texttt{appid} & Int64 & Application identifier used for joining and reference. \\
+\texttt{required\_age} & Int8 & Minimum age requirement after numeric cleaning. \\
+\texttt{mat\_final\_price} & Float32 & Final listed price in the marketplace. \\
+\texttt{mat\_discount\_percent} & Float32 & Discount percentage at the time of data snapshot. \\
+\texttt{price\_log} & Float64 & Log-transformed final price for modeling stability. \\
+\texttt{supported\_languages\_count} & UInt32 & Count of supported languages. \\
+\texttt{release\_year} & Int32 & Parsed release year. \\
+\texttt{game\_age} & Int32 & Age of the game in years at the time of analysis. \\
+\texttt{review\_count} & UInt32 & Number of reviews aggregated per application. \\
+\texttt{positive\_ratio} & Float32 & Share of positive reviews; sentiment target. \\
+\texttt{avg\_playtime\_forever} & Float32 & Mean lifetime playtime across reviews. \\
+\texttt{median\_playtime\_forever} & Float32 & Median lifetime playtime across reviews. \\
+\texttt{avg\_playtime\_at\_review} & Float64 & Mean playtime recorded at review submission. \\
+\texttt{avg\_playtime\_last\_two\_weeks} & Float32 & Mean recent playtime in the last two weeks. \\
+\texttt{avg\_weighted\_vote\_score} & Float64 & Mean weighted helpfulness score. \\
+\texttt{avg\_votes\_up} & Float64 & Mean number of helpful votes. \\
+\texttt{avg\_votes\_funny} & Float64 & Mean number of funny votes. \\
+\texttt{avg\_comment\_count} & Float64 & Mean number of comments per review. \\
+\texttt{share\_early\_access\_reviews} & Float32 & Share of reviews written during early access. \\
+\texttt{share\_received\_for\_free} & Float32 & Share of reviews by users who received the game for free. \\
+\texttt{engagement} & Float64 & Log-transformed review count; engagement target. \\
+\texttt{genre\_name\_indie} & UInt8 & Binary indicator for the Indie genre. \\
+\texttt{genre\_name\_action} & UInt8 & Binary indicator for the Action genre. \\
+\texttt{genre\_name\_adventure} & UInt8 & Binary indicator for the Adventure genre. \\
+\texttt{genre\_name\_casual} & UInt8 & Binary indicator for the Casual genre. \\
+\texttt{genre\_name\_simulation} & UInt8 & Binary indicator for the Simulation genre. \\
+\texttt{genre\_name\_strategy} & UInt8 & Binary indicator for the Strategy genre. \\
+\texttt{genre\_name\_rpg} & UInt8 & Binary indicator for the RPG genre. \\
+\texttt{genre\_name\_early\_access} & UInt8 & Binary indicator for the Early Access genre. \\
+\texttt{genre\_name\_sports} & UInt8 & Binary indicator for the Sports genre. \\
+\texttt{genre\_name\_racing} & UInt8 & Binary indicator for the Racing genre. \\
+\texttt{genre\_name\_massively\_multiplayer} & UInt8 & Binary indicator for the Massively Multiplayer genre. \\
+\texttt{genre\_name\_utilities} & UInt8 & Binary indicator for the Utilities genre. \\
+\texttt{genre\_name\_violent} & UInt8 & Binary indicator for the Violent genre. \\
+\texttt{genre\_name\_design\_illustration} & UInt8 & Binary indicator for the Design \& Illustration genre. \\
+\texttt{genre\_name\_animation\_modeling} & UInt8 & Binary indicator for the Animation \& Modeling genre. \\
+\hline
+\end{tabular}
+\end{table}
+
+In CRISP-DM terms, these operations belong to construction rather than cleaning because they do not
+repair corrupted data; instead, they produce a representation better suited to the analytical task.
+
+\subsection{Integrate Data}
+
+Once the necessary features had been prepared, they were integrated into a single modeling table. The
+integration strategy was straightforward: the \texttt{applications} table served as the base, and the
+review aggregates and genre indicators were joined to it by \texttt{appid}.
+
+This integration step is conceptually important because the raw dataset is relational, while the later
+modeling stage requires a flat analytical table. In other words, preparation here was not only about
+cleaning individual columns, but also about reconciling multiple granularities. The \texttt{reviews}
+source begins at review level, genre data begins at application--genre relation level, and metadata is
+already at application level. The integration stage resolved these differences so that each row of the
+final table represents one application and each column has a clear semantic interpretation at that same
+grain.
+
+\subsection{Format Data}
+
+The last preparation step was to format the integrated table into a representation that can be used as
+a direct input for modeling. This mainly involved simplifying variable types, removing no-longer-needed
+raw fields, and ensuring that the final dataset is numerically convenient.
+
+After construction, redundant raw columns such as \texttt{name}, \texttt{type},
+\texttt{supported\_languages}, \texttt{mat\_initial\_price}, and the intermediate parsed date field
+were dropped. What remained was a compact analytical table in which every retained predictor and target
+is numeric. This is practically important because the resulting dataset becomes a near drop-in input for
+standard machine-learning workflows: no additional categorical encoding or text processing is required
+before baseline modeling.
+
+A simple sanity check was performed to verify that the formatted dataset could be passed directly into a
+standard machine-learning pipeline. In this check, missing feature values were imputed with the mean
+and predictors were standardized to zero mean and unit variance before fitting a baseline linear model.
+This step was used only to confirm that the final table is numerically coherent and immediately usable
+for modeling. Formal model selection, leakage-aware feature exclusion, parameter settings, and final
+performance assessment are reported in the next phase.
