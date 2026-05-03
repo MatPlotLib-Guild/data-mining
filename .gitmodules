@@ -1,0 +1,3 @@
+[submodule "group_project"]
+	path = group_project
+	url = git@github.com:MatPlotLib-Guild/data-mining-group-project.git
